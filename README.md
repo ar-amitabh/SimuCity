@@ -9,7 +9,7 @@
 3. Tap highlighted roads to set A and B. Tap a blue route segment to close it in both directions. The orange line shows the shortest remaining path within the circle, if one exists.
 4. Use **Copy area link** to share just the center and diameter. The link contains coordinates.
 
-The street lab uses Leaflet and OpenStreetMap. The browser requests visible tiles from OSM, sends submitted searches to Photon and queries Overpass for the selected circle on demand. These shared services can be slow or rate limited. For higher volume, switch to dedicated providers or self-host them. [Map data © OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
+The street lab uses Leaflet and OpenStreetMap. The browser requests visible tiles from OSM. The default Farmgate circle up to 1 km uses the bundled 27 December 2026 OSM snapshot in `web/src/farmgate.json` (ODbL). The production site uses a bounded Vercel function to request Photon searches and Overpass roads for other areas. Responses may be cached. Static builds and the fallback contact providers directly. These shared services can be slow or rate limited. For higher volume, switch to dedicated providers or self-host them. [Map data © OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
 
 The browser computes distances on the loaded graph with basic access and direction rules. Points snap to nearby road nodes. Paths outside the boundary, turn restrictions and traffic conditions are excluded. This is an educational experiment. Use a navigation service for actual trips. The separate SUMO demo uses the Dhanmondi scenario only.
 
@@ -40,7 +40,7 @@ npm --prefix web ci
 npm --prefix web run build:public
 ```
 
-Open `web/dist-public/index.html` directly for the offline SUMO explorer. Serve only `web/dist-public/` on a static HTTPS host for the full street lab. Run `node --test web/src/roads.test.mjs` to check routing. The first Vercel deployment was a direct static upload. To enable automatic deployments, connect this repository with root `web`, framework Other, build command `npm run build:public` and output `dist-public`. The local server has a shared writable control API and should remain on loopback. The regular build also makes this explorer available via **Compare** in the local dashboard.
+Open `web/dist-public/index.html` directly for the offline SUMO explorer. Serve only `web/dist-public/` on a static HTTPS host for the full street lab. Run `node --test web/src/roads.test.mjs` to check routing. Production uses a direct upload of the built index and `web/api/area.js` as an ES module. To enable automatic deployments, connect this repository with root `web`, framework Other, build command `npm run build:public` and output `dist-public`. The local server has a shared writable control API and should remain on loopback. The regular build also makes this explorer available via **Compare** in the local dashboard.
 
 ### Reproduce the data
 

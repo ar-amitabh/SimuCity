@@ -1,3 +1,4 @@
+import farmgate from "./farmgate.json";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Route,
@@ -26,7 +27,16 @@ function parse(s) {
 const params = new URLSearchParams(location.hash.slice(1));
 const initial = parse(params.get("center") || "") || [23.758, 90.389];
 const fmt = (r) => (r ? r.distance + " m" : "No path");
-async function json(url) {
+async function json(url, params) {
+  if (location.hostname === "simucity.vercel.app") {
+    try {
+      const response = await fetch("/api/area?" + new URLSearchParams(params), {
+        signal: AbortSignal.timeout(21000),
+      });
+      if (response.ok) return await response.json();
+    } catch {}
+  }
+
   const res = await fetch(url, { signal: AbortSignal.timeout(24000) });
   if (!res.ok) throw Error();
   return res.json();
@@ -193,6 +203,7 @@ export default function Lab() {
     try {
       const data = await json(
         "https://photon.komoot.io/api/?limit=5&q=" + encodeURIComponent(q),
+        { q },
       );
       const places = data.features
         .map((f) => ({
@@ -243,10 +254,15 @@ export default function Lab() {
         "," +
         center.join(",") +
         ')[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|living_street|unclassified|service|road)(_link)?$"];out body geom;';
-      const data = await json(
-        "https://overpass-api.de/api/interpreter?data=" +
-          encodeURIComponent(query),
-      );
+      const sample =
+        center[0] === 23.758 && center[1] === 90.389 && width <= 1000;
+      const data = sample
+        ? farmgate
+        : await json(
+            "https://overpass-api.de/api/interpreter?data=" +
+              encodeURIComponent(query),
+            { lat: center[0].toFixed(5), lon: center[1].toFixed(5), width },
+          );
       if (data.remark) throw Error();
       const g = network(data.elements, center, width);
       if (!g.segments.size)
@@ -254,6 +270,7 @@ export default function Lab() {
           "No connected road segments here. Move the circle or increase its size.",
         );
       load(g);
+      if (sample) tell("Farmgate · saved OSM roads, 27 Dec 2026");
     } catch {
       tell(
         "Road service unavailable. Try a smaller area, retry later or open the SUMO demo.",
@@ -435,9 +452,10 @@ export default function Lab() {
             only.
           </p>
           <p>
-            Map tiles come from OpenStreetMap. Searches go to Photon and loading
-            roads sends the circle to Overpass. Location requires permission.
-            Shared links include coordinates.{" "}
+            Map tiles come from OpenStreetMap. Searches go to Photon and road
+            requests go to Overpass via SimuCity or directly. Requests may be
+            cached. Location requires permission. Shared links include
+            coordinates.{" "}
             <a href="https://github.com/ohi07/SimuCity">Source & feedback</a>
           </p>
         </div>

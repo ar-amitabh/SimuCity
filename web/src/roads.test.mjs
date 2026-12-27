@@ -40,3 +40,18 @@ test("respect bounds, access, reverse and implied one-way roads", () => {
   assert.equal(shortest(g, 1, 2).distance, 222);
   assert.equal(shortest(g, 1, 2, "0-2"), null);
 });
+import { requestFor } from "../api/area.js";
+test("map service accepts only bounded areas or encoded searches", () => {
+  const target = (s) => requestFor(new URLSearchParams(s))?.[0];
+  assert.equal(target("width=500&lat=1"), undefined);
+  assert.equal(target("width=5000&lat=1&lon=2"), undefined);
+  assert.equal(target("width=500&lat=1);out;&lon=2"), undefined);
+  assert.match(
+    target("width=500&lat=1&lon=2"),
+    /^https:\/\/overpass-api\.de\//,
+  );
+  assert.equal(
+    target("q=test%26extra"),
+    "https://photon.komoot.io/api/?limit=5&q=test%26extra",
+  );
+});
