@@ -21,6 +21,15 @@ jobs:
           node-version: "22"
       - run: npm --prefix web ci && npm --prefix web run build
       - run: python -m pytest -q
+      - name: Verify standalone explorer
+        run: |
+          npm --prefix web run build:public
+          cmp web/dist/compare.html web/dist-public/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimuCity-Explorer
+          path: web/dist-public/index.html
+          if-no-files-found: error
       - run: |
           for agent in dqn ppo multi; do
             python -m simucity.research train "$agent" --steps 128 --seconds 120

@@ -9,3 +9,4 @@ dist/
 runs/
 .env
 build/
+dist-public/

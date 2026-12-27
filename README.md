@@ -1,10 +1,41 @@
 # SimuCity
 
-A local traffic-control simulator for experimenting with mixed traffic on a four-junction OpenStreetMap extract of Dhanmondi, Dhaka, or a synthetic grid. SUMO moves the vehicles, Python controls four intersections, and React displays the same simulation used by the headless experiments.
+**What happens to the rest of Dhanmondi when a road closes?** SimuCity lets students, transport researchers and neighborhood groups compare a proposed change against a baseline. Inspect queues street by street, check how many trips finish and see whether an ambulance reaches its destination before the simulation ends.
 
-![SimuCity showing a live four-junction network and traffic controls](docs/dashboard.png)
+## Scenario explorer
 
-## Run the dashboard
+![Comparison of Road 11A open and temporarily closed under simulated rush-hour demand](docs/explorer.png)
+
+The browser-only explorer replays 60 recorded SUMO trials. Each visitor has independent controls. It works offline, uses no location data and makes no simulator API requests. The local dashboard below runs new simulations.
+
+- **Road closure** compares an open road with a 150-second restriction on new trips from A toward B.
+- **Rush hour** raises the chance of a request at each entrance by 60%. The number of trips realized varies with the seed.
+- **Signal timing** compares fixed signals with adaptive rules, DQN, PPO or multi-agent control.
+
+Switch between three individual seeds and the aggregate. Drag the replay slider to locate the largest queue changes at each ten-second sample. Export the selected runs as CSV. On a web host, **Share** copies a link with the selected controls and replay time.
+
+**Example.** In three five-minute rush-hour runs with fixed signals, closing A → B increased mean stopped time from 46.7 to 53.6 seconds per request. The ambulance finished by the cutoff in three open-road runs and zero closure runs. Both groups recorded a collision episode. These small synthetic experiments illustrate a planning question. They cannot establish travel times, operational safety or real emergency response performance.
+
+### Build the standalone demo
+
+With Node.js 22.12+ or 24, run the following from the project root.
+
+```bash
+npm --prefix web ci
+npm --prefix web run build:public
+```
+
+Open `web/dist-public/index.html` directly or serve only the contents of `web/dist-public/` on a static host. The local server has a shared writable control API and should remain on loopback. The regular build also makes this explorer available via **Compare** in the local dashboard.
+
+### Reproduce the data
+
+After the Python installation below, run `python -m simucity.scenarios --workers 3` from the root and rebuild the web app. The generator uses the bundled policies and separate SUMO processes. It writes `web/src/trials.json` with four demand/closure combinations, five controllers and three seeds. Every trial starts empty and dispatches an ambulance at 150 seconds, including open-road trials. Frames contain stopped count, pending count, completed trips and directional queues in the listed edge order. The comparison uses mean stopped vehicle-seconds per requested trip across seeds. The ambulance and collision counts are totals.
+
+### Public launch criteria
+
+The first audience is a class or planning workshop exploring a proposed closure. Before recommending changes on real streets, validate turning counts, vehicle mix, intersection timing and journey times against observed data. Resolve prolonged vehicle overlaps, measure outcomes for unfinished trips over longer runs and validate on additional districts. Any future service accepting custom jobs needs isolated workers, resource limits and abuse controls.
+
+## Run the local dashboard
 
 Use Python 3.12 and Node.js 22.12+ or 24. The tested environment was Linux x86-64. On Windows, use Ubuntu in WSL2 for the same setup. Run these commands in a Bash shell.
 

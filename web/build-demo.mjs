@@ -1,0 +1,38 @@
+import { build } from "vite";
+import { mkdir, writeFile, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+// A single file also works offline and never needs the write-enabled local API.
+const result = await build({
+  configFile: false,
+  publicDir: false,
+  build: {
+    write: false,
+    lib: {
+      entry: resolve("src/Explorer.jsx"),
+      formats: ["iife"],
+      name: "SimuCity",
+    },
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+  define: { "process.env.NODE_ENV": JSON.stringify("production") },
+});
+const parts = [result].flat().flatMap((bundle) => bundle.output);
+const js = parts.find((p) => p.type === "chunk").code;
+const css = parts.find((p) => p.fileName.endsWith(".css")).source;
+const licenses = await Promise.all(
+  ["react", "react-dom", "scheduler", "lucide-react"].map(async (name) => {
+    const text = await readFile("node_modules/" + name + "/LICENSE", "utf8");
+    return name + "\n" + text;
+  }),
+);
+const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare road closures, traffic demand and traffic signals across 60 traffic simulations in Dhanmondi, Dhaka.">
+<title>SimuCity · Dhanmondi traffic experiments</title><style>${css}</style></head>
+<body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script>
+<!-- ${licenses.join("\n").replaceAll("--", "- -")} --></body></html>`;
+const local = process.argv.includes("--local");
+const folder = local ? "dist" : "dist-public";
+await mkdir(folder, { recursive: true });
+await writeFile(folder + (local ? "/compare.html" : "/index.html"), html);

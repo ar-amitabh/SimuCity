@@ -183,6 +183,12 @@ function App() {
           </span>
           SimuCity
         </div>
+        <a
+          className="compare"
+          href={import.meta.env.DEV ? "explore.html" : "compare.html"}
+        >
+          Compare ↗
+        </a>
         <div className="row">
           <span className={"status " + (s.paused ? "paused" : "")}>
             <i />
@@ -418,8 +424,9 @@ function App() {
           <small className="row">
             <Activity /> Turning trips &nbsp;{m.turning_trips} &nbsp; / &nbsp;
             Detours &nbsp;{m.detours} &nbsp; / &nbsp; Peak queue &nbsp;
-            {m.peak_queue} &nbsp; / &nbsp; Collision episodes &nbsp;{m.collisions}{" "}
-            &nbsp; / &nbsp; Ambulances arrived &nbsp;{m.emergency_arrivals}
+            {m.peak_queue} &nbsp; / &nbsp; Collision episodes &nbsp;
+            {m.collisions} &nbsp; / &nbsp; Ambulances arrived &nbsp;
+            {m.emergency_arrivals}
           </small>
           <button onClick={() => download(s)}>
             <Download />

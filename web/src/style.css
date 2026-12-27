@@ -427,3 +427,18 @@ hr {
     line-height: 1.6;
   }
 }
+.compare {
+  color: var(--mint);
+  font-size: 14px;
+  margin-left: auto;
+  margin-right: 12px;
+}
+@media (max-width: 510px) {
+  .compare {
+    margin-right: 0;
+    font-size: 12px;
+  }
+  .status {
+    display: none;
+  }
+}
