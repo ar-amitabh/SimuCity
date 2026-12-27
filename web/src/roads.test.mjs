@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { network, shortest } from "./roads.mjs";
+import { network, shortest, scenarioReport } from "./roads.mjs";
 const coords = [
   [0, 0],
   [0, 0.001],
@@ -53,5 +53,21 @@ test("map service accepts only bounded areas or encoded searches", () => {
   assert.equal(
     target("q=test%26extra"),
     "https://photon.komoot.io/api/?limit=5&q=test%26extra",
+  );
+});
+
+test("multiple closures can disconnect and reopen a route; report retains attribution", () => {
+  const g = network([way([0, 1]), way([0, 2, 1])], coords[0], 1000);
+  assert.equal(shortest(g, 0, 1, ["0-1", "0-2"]), null);
+  assert.equal(shortest(g, 0, 1, ["0-2"]).distance, 111);
+  const report = scenarioReport(g, coords[0], 1000, [0, 1], ["0-1", "0-2"]);
+  assert.equal(report.baseline.distance, 111);
+  assert.equal(report.alternative, null);
+  assert.equal(report.additionalMeters, null);
+  assert.equal(report.closures.length, 2);
+  assert.match(report.attribution, /OpenStreetMap/);
+  assert.equal(
+    scenarioReport(g, coords[0], 1000, [0, 1], ["0-1"]).additionalMeters,
+    157,
   );
 });

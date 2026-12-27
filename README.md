@@ -1,12 +1,20 @@
 # SimuCity
 
+[![MIT License](https://img.shields.io/badge/code-MIT-green)](LICENSE) [![Tests](https://github.com/ohi07/SimuCity/actions/workflows/test.yml/badge.svg)](https://github.com/ohi07/SimuCity/actions/workflows/test.yml)
+
+**An open-source traffic experimentation platform. Contributions welcome!**
+
+[Contributing](CONTRIBUTING.md) · [Open issues](https://github.com/ohi07/SimuCity/issues) · [Roadmap](ROADMAP.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+
+The original software uses the MIT license. Geographic data uses ODbL; see [data licensing](DATA_LICENSE.md).
+
 [Open the street closure lab](https://simucity.vercel.app/) · [Compare SUMO trials](https://simucity.vercel.app/?demo)
 
 ## Try a neighborhood
 
 1. Search by place or enter latitude, longitude. You can also tap the map or allow location access.
 2. Pick a 500 m, 1 km or 2 km diameter and select **Load roads**.
-3. Tap highlighted roads to set A and B. Tap a blue route segment to close it in both directions. The orange line shows the shortest remaining path within the circle, if one exists.
+3. Tap highlighted roads to set A and B. Tap road segments to close or reopen them in both directions. Compare multiple closures at once. The orange line shows the shortest remaining path within the circle, if one exists. Download a scenario report with points, closure geometry, distances, and map attribution.
 4. Use **Copy area link** to share just the center and diameter. The link contains coordinates.
 
 The street lab uses Leaflet and OpenStreetMap. The browser requests visible tiles from OSM. The default Farmgate circle up to 1 km uses the bundled 27 December 2026 OSM snapshot in `web/src/farmgate.json` (ODbL). The production site uses a bounded Vercel function to request Photon searches and Overpass roads for other areas. Responses may be cached. Static builds and the fallback contact providers directly. These shared services can be slow or rate limited. For higher volume, switch to dedicated providers or self-host them. [Map data © OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).

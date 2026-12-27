@@ -52,6 +52,9 @@ export function network(elements, center, width) {
   return { points, arcs, segments };
 }
 export function shortest(graph, start, end, blocked) {
+  const excluded = new Set(
+    Array.isArray(blocked) ? blocked : blocked ? [blocked] : [],
+  );
   const cost = new Map([[start, 0]]),
     prev = new Map(),
     queue = [start],
@@ -61,7 +64,7 @@ export function shortest(graph, start, end, blocked) {
     pending.delete(a);
     for (const { to, key, d } of graph.arcs.get(a) || []) {
       const next = cost.get(a) + d;
-      if (key === blocked || next >= (cost.get(to) ?? Infinity)) continue;
+      if (excluded.has(key) || next >= (cost.get(to) ?? Infinity)) continue;
       cost.set(to, next);
       prev.set(to, a);
       if (!pending.has(to)) {
@@ -75,4 +78,27 @@ export function shortest(graph, start, end, blocked) {
   for (let v = end; v !== undefined; v = prev.get(v))
     path.push(graph.points.get(v));
   return { path: path.reverse(), distance: Math.round(cost.get(end)) };
+}
+
+// Scenario reports include the selected road geometry and are explicit about
+// modeled distance, missing paths and source-data limitations.
+export function scenarioReport(graph, center, width, pins, blocks) {
+  const baseline = shortest(graph, ...pins);
+  const alternative = shortest(graph, ...pins, blocks);
+  return {
+    schema: "simucity.street-study.v1",
+    attribution: "© OpenStreetMap contributors",
+    dataLicense: "https://opendatacommons.org/licenses/odbl/1-0/",
+    coordinateOrder: "latitude, longitude",
+    area: { center, diameterMeters: width },
+    origin: graph.points.get(pins[0]),
+    destination: graph.points.get(pins[1]),
+    closures: blocks.map((key) => graph.segments.get(key)),
+    baseline,
+    alternative,
+    additionalMeters:
+      baseline && alternative ? alternative.distance - baseline.distance : null,
+    limitations:
+      "Shortest distance inside the study area; basic direction and access tags only. No traffic, travel times or turn restrictions. Educational use.",
+  };
 }

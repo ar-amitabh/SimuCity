@@ -8,11 +8,12 @@ import {
   ArrowRight,
   MapPin,
   Undo2,
+  Download,
 } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./lab.css";
-import { meters, network, shortest } from "./roads.mjs";
+import { meters, network, shortest, scenarioReport } from "./roads.mjs";
 
 const valid = ([a, b]) =>
   Number.isFinite(a) &&
@@ -53,7 +54,7 @@ export default function Lab() {
     );
   const [graph, load] = useState(null),
     [pins, pick] = useState([]),
-    [block, close] = useState(null);
+    [blocks, close] = useState([]);
   const [results, list] = useState([]),
     [busy, wait] = useState(""),
     [notice, tell] = useState(""),
@@ -61,11 +62,11 @@ export default function Lab() {
   const [link, share] = useState("");
   const ready = pins.length === 2;
   const base = ready && shortest(graph, ...pins),
-    after = ready && block && shortest(graph, ...pins, block);
+    after = ready && blocks.length > 0 && shortest(graph, ...pins, blocks);
   function reset() {
     load(null);
     pick([]);
-    close(null);
+    close([]);
     tell("");
     share("");
   }
@@ -146,7 +147,12 @@ export default function Lab() {
             d = dist;
           }
         });
-        if (closest) close(closest);
+        if (closest)
+          close((current) =>
+            current.includes(closest)
+              ? current.filter((key) => key !== closest)
+              : [...current, closest],
+          );
         else tell("Tap closer to a highlighted road.");
       }
     }
@@ -173,7 +179,7 @@ export default function Lab() {
     }
     if (base) line(base.path, "#194ec6", 7);
     if (after) line(after.path, "#e78a00", 5, "9 6");
-    if (block) {
+    for (const block of blocks) {
       const s = graph.segments.get(block);
       line([s.p, s.q], "#dc2249", 9);
     }
@@ -188,7 +194,7 @@ export default function Lab() {
       }).addTo(layer),
     );
     return () => layer.remove();
-  }, [pins, block, graph]);
+  }, [pins, blocks, graph]);
   async function find(e) {
     e.preventDefault();
     const q = e.target.place.value.trim();
@@ -393,7 +399,7 @@ export default function Lab() {
                       (pins.length ? "destination B." : "start A.")
                     : !base
                       ? "No path in this area. Try different points."
-                      : "Tap a blue segment to close it in both directions."}
+                      : "Tap a road segment to close it. Tap again to reopen. Select multiple segments."}
               </p>
               {ready && (
                 <>
@@ -403,11 +409,12 @@ export default function Lab() {
                   </div>
                   <div>
                     <span>With closure</span>
-                    <b>{block ? fmt(after) : "—"}</b>
+                    <b>{blocks.length ? fmt(after) : "—"}</b>
                   </div>
-                  {block && (
+                  {blocks.length > 0 && (
                     <p>
-                      {graph.segments.get(block).name} ·{" "}
+                      {blocks.length} closed{" "}
+                      {blocks.length === 1 ? "segment" : "segments"} ·{" "}
                       {after && base
                         ? "+" + (after.distance - base.distance) + " m"
                         : "No detour inside circle"}
@@ -415,16 +422,40 @@ export default function Lab() {
                   )}
                 </>
               )}
+              {ready && (
+                <button
+                  onClick={() => {
+                    const report = scenarioReport(
+                      graph,
+                      center,
+                      width,
+                      pins,
+                      blocks,
+                    );
+                    const blob = new Blob([JSON.stringify(report, null, 2)], {
+                      type: "application/json",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const anchor = document.createElement("a");
+                    anchor.href = url;
+                    anchor.download = "simucity-scenario.json";
+                    anchor.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  <Download /> Download scenario
+                </button>
+              )}
               {!!pins.length && (
                 <button
                   onClick={() => {
-                    if (block) close(null);
+                    if (blocks.length) close([]);
                     else pick([]);
                     tell("");
                   }}
                 >
                   <Undo2 />
-                  {block ? "Reopen road" : "Reset points"}
+                  {blocks.length ? "Reopen all roads" : "Reset points"}
                 </button>
               )}
             </div>
@@ -456,7 +487,10 @@ export default function Lab() {
             requests go to Overpass via SimuCity or directly. Requests may be
             cached. Location requires permission. Shared links include
             coordinates.{" "}
-            <a href="https://github.com/ohi07/SimuCity">Source & feedback</a>
+            <a href="https://github.com/ohi07/SimuCity">Source & feedback</a> ·{" "}
+            <a href="https://github.com/ohi07/SimuCity/blob/main/CONTRIBUTING.md">
+              Contribute
+            </a>
           </p>
         </div>
       </main>

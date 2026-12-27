@@ -1,0 +1,30 @@
+name: Feature or research proposal
+description: Suggest a feature, dataset, experiment, or project improvement
+title: "[Proposal] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and intended users
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: How could we test or evaluate it?
+      description: Include data provenance, limitations or acceptance criteria where relevant.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to contribute?
+      options:
+        - Yes
+        - Maybe, with guidance
+        - I am sharing an idea
