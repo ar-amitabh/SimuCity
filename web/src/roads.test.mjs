@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { network, shortest } from "./roads.mjs";
+const coords = [
+  [0, 0],
+  [0, 0.001],
+  [0.001, 0],
+  [0, 0.5],
+];
+function way(nodes, tags = {}) {
+  return {
+    nodes,
+    tags,
+    geometry: nodes.map((n) => ({ lat: coords[n][0], lon: coords[n][1] })),
+  };
+}
+test("road closures affect both directions and allow detours", () => {
+  const g = network([way([0, 1]), way([0, 2, 1])], coords[0], 1000);
+  assert.equal(shortest(g, 0, 1).distance, 111);
+  for (const [a, b] of [
+    [0, 1],
+    [1, 0],
+  ])
+    assert.equal(shortest(g, a, b, "0-1").distance, 268);
+});
+test("respect bounds, access, reverse and implied one-way roads", () => {
+  const g = network(
+    [
+      way([0, 1], { oneway: "-1" }),
+      way([0, 2], { junction: "roundabout" }),
+      way([2, 1], { access: "private" }),
+      way([0, 3]),
+    ],
+    coords[0],
+    1000,
+  );
+  assert.equal(g.points.size, 3);
+  assert.equal(shortest(g, 2, 1), null);
+  assert.equal(shortest(g, 0, 1), null);
+  assert.equal(shortest(g, 1, 2).distance, 222);
+  assert.equal(shortest(g, 1, 2, "0-2"), null);
+});

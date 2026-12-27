@@ -21,15 +21,15 @@ const parts = [result].flat().flatMap((bundle) => bundle.output);
 const js = parts.find((p) => p.type === "chunk").code;
 const css = parts.find((p) => p.fileName.endsWith(".css")).source;
 const licenses = await Promise.all(
-  ["react", "react-dom", "scheduler", "lucide-react"].map(async (name) => {
+  ["react", "react-dom", "scheduler", "lucide-react","leaflet"].map(async (name) => {
     const text = await readFile("node_modules/" + name + "/LICENSE", "utf8");
     return name + "\n" + text;
   }),
 );
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Compare road closures, traffic demand and traffic signals across 60 traffic simulations in Dhanmondi, Dhaka.">
-<title>SimuCity · Dhanmondi traffic experiments</title><style>${css}</style></head>
+<meta name="description" content="Explore a neighborhood, test detours and compare road closures, traffic demand and traffic signals across 60 traffic simulations in Dhanmondi, Dhaka.">
+<title>SimuCity · Street closure lab</title><style>${css}</style></head>
 <body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script>
 <!-- ${licenses.join("\n").replaceAll("--", "- -")} --></body></html>`;
 const local = process.argv.includes("--local");

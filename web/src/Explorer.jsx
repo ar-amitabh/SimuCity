@@ -18,6 +18,7 @@ import {
 import city from "./dhanmondi.svg";
 import data from "./trials.json";
 import "./explorer.css";
+import Lab from "./Lab.jsx";
 
 const names = {
   fixed: "Fixed time",
@@ -390,6 +391,7 @@ function App() {
             Dhanmondi, Dhaka
           </span>
           <div className="right">
+            {location.protocol.startsWith("http") && <a href={location.pathname} style={{color:"white"}}>Map lab</a>}
             {location.protocol.startsWith("http") && (
               <button onClick={share}>
                 <Link2 />
@@ -662,4 +664,4 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(location.protocol.startsWith("http") && !location.search.includes("demo") && !location.hash.includes("mode=") ? <Lab/> : <App/>);
