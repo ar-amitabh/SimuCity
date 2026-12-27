@@ -7,6 +7,7 @@ name = "simucity"
 version = "0.2.0"
 description = "Signal control experiments on a Dhanmondi road extract and a synthetic grid in SUMO"
 requires-python = ">=3.11"
+license = {file = "LICENSE"}
 dependencies = [
   # libsumo links against the exact native libraries bundled in sumo-data.
   "sumo-data==1.29.0",

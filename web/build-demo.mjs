@@ -26,6 +26,7 @@ const licenses = await Promise.all(
     return name + "\n" + text;
   }),
 );
+licenses.unshift(await readFile("../LICENSE", "utf8"), await readFile("../DATA_LICENSE.md","utf8"));
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Explore a neighborhood, test detours and compare road closures, traffic demand and traffic signals across 60 traffic simulations in Dhanmondi, Dhaka.">
