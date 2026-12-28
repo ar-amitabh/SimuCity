@@ -1,5 +1,7 @@
 # Performance and UI audit — 28 December 2026
 
+**Follow-up:** The [compliance audit](COMPLIANCE_AUDIT.md) supersedes the map-cache defaults and autocomplete behavior below. Interactive requests now bypass persistent caching; only explicitly public GET road geometry can be cached.
+
 Scope: local FastAPI/SUMO dashboard, browser-only street closure lab, recorded SUMO
 comparison explorer and Vercel map proxy. Baseline main: `bf00e957`.
 The site remains a public, read-only planning experiment; the local write-enabled
