@@ -196,3 +196,22 @@
     padding-top: 8px;
   }
 }
+
+/* Stable, bounded suggestion and map regions. */
+.countryLabel { display: grid; gap: 5px; }
+.countryLabel select { width: 100%; min-width: 0; appearance: auto; padding: 0 8px; }
+.searchResults { height: 112px; overflow: auto; display: grid; align-content: start; gap: 5px; }
+.searchResults .match { width: 100%; min-height: 34px; overflow-wrap: anywhere; }
+.searchSkeleton i { display: block; height: 15px; background: #e1ebeb; border-radius: 5px; margin: 7px 0; }
+.searchSkeleton i:last-child { width: 75%; }
+.lab aside > [role="status"] { display: block; min-height: 2.8em; overflow-wrap: anywhere; }
+.lab aside > [role="status"]:empty { display: block; }
+.mapBox { align-self: flex-start; width: 100%; }
+.streetMap { flex: none; height: clamp(480px, 55vh, 680px); min-height: 0; }
+.tileStatus { min-height: 25px; font-size: 12px; padding: 0 12px 6px; }
+.legend { flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .streetMap { height: max(320px, 48vh); }
+}
+.mapStage { position: relative; }
+.roadLoading { position: absolute; inset: 12px 12px auto 54px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 10px; background: white; z-index: 2; pointer-events: none; }

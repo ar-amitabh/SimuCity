@@ -1,5 +1,5 @@
 import farmgate from "./farmgate.json";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Route,
   Search,
@@ -14,6 +14,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./lab.css";
 import { meters, network, shortest, scenarioReport } from "./roads.mjs";
+import { countries, validCountry, searchUrl } from "./countries.mjs";
+import { createSearch } from "./search.mjs";
+const countryOptions = countries();
 
 const valid = ([a, b]) =>
   Number.isFinite(a) &&
@@ -28,24 +31,25 @@ function parse(s) {
 const params = new URLSearchParams(location.hash.slice(1));
 const initial = parse(params.get("center") || "") || [23.758, 90.389];
 const fmt = (r) => (r ? r.distance + " m" : "No path");
-async function json(url, params) {
+async function json(url, params, signal) {
+  const timed = (ms) => signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
   if (location.hostname === "simucity.vercel.app") {
     try {
       const response = await fetch("/api/area?" + new URLSearchParams(params), {
-        signal: AbortSignal.timeout(21000),
+        signal: timed(21000),
       });
       if (response.ok) return await response.json();
-    } catch {}
+    } catch (error) { if (signal?.aborted) throw error; }
   }
 
-  const res = await fetch(url, { signal: AbortSignal.timeout(24000) });
+  const res = await fetch(url, { signal: timed(24000) });
   if (!res.ok) throw Error();
   return res.json();
 }
 export default function Lab() {
   const host = useRef(),
     map = useRef(),
-    last = useRef(0);
+    search = useRef();
   const [center, move] = useState(initial),
     [width, size] = useState(
       [500, 1000, 2000].includes(+params.get("width"))
@@ -55,15 +59,40 @@ export default function Lab() {
   const [graph, load] = useState(null),
     [pins, pick] = useState([]),
     [blocks, close] = useState([]);
-  const [results, list] = useState([]),
-    [busy, wait] = useState(""),
+  const [country, setCountry] = useState(() => {
+    const code = params.get("country");
+    return code !== null && validCountry(code) ? code : "BD";
+  });
+  const [place, setPlace] = useState("");
+  const [{status, results}, publish] = useState({status: "idle", results: []});
+  if (!search.current) search.current = createSearch(async (q, country, signal) => {
+    const data = await json(searchUrl(q, country), {q, ...(country ? {country} : {})}, signal);
+    return (data.features || []).slice(0, 5)
+      .filter(f => !country || f.properties?.countrycode?.toUpperCase() === country)
+      .map(f => ({
+        point: [...(f.geometry?.coordinates || [])].reverse(),
+        label: [...new Set(["name", "city", "state", "country"].map(k => f.properties?.[k]).filter(Boolean))].join(", "),
+      })).filter(r => r.label && r.point.length === 2 && valid(r.point));
+  }, publish);
+  function clearSearch() {
+    search.current.cancel();
+    publish({status: "idle", results: []});
+  }
+  function suggest(q, code, immediate = false) {
+    const term = q.trim();
+    if (!term || parse(term) || (!immediate && term.length < 3)) return clearSearch();
+    search.current.start(term, code, immediate);
+  }
+  useEffect(() => () => search.current.cancel(), []);
+  const [busy, wait] = useState(""),
     [notice, tell] = useState(""),
     [tiles, failed] = useState(false);
   const [link, share] = useState("");
   const ready = pins.length === 2;
-  const base = ready && shortest(graph, ...pins),
-    after = ready && blocks.length > 0 && shortest(graph, ...pins, blocks);
+  const base = useMemo(() => ready && shortest(graph, ...pins), [graph, pins, ready]);
+  const after = useMemo(() => ready && blocks.length > 0 && shortest(graph, ...pins, blocks), [graph, pins, blocks, ready]);
   function reset() {
+    clearSearch();
     load(null);
     pick([]);
     close([]);
@@ -72,7 +101,6 @@ export default function Lab() {
   }
   function go(point) {
     reset();
-    list([]);
     map.current.setView(point, 16, { animate: false });
     move(point);
   }
@@ -116,7 +144,7 @@ export default function Lab() {
       tell("");
       share("");
       if (!graph) {
-        if (!busy && valid(point)) move(point);
+        if (!busy && valid(point)) { clearSearch(); move(point); }
         return;
       }
       if (!ready) {
@@ -195,48 +223,18 @@ export default function Lab() {
     );
     return () => layer.remove();
   }, [pins, blocks, graph]);
-  async function find(e) {
+  function find(e) {
     e.preventDefault();
-    const q = e.target.place.value.trim();
-    if (!q || busy) return;
-    list([]);
-    tell("");
+    if (busy) return;
+    const q = place.trim();
     if (parse(q)) return go(parse(q));
-    if (Date.now() - last.current < 1500)
-      return tell("Please wait a moment before searching again.");
-    last.current = Date.now();
-    wait("Searching…");
-    try {
-      const data = await json(
-        "https://photon.komoot.io/api/?limit=5&q=" + encodeURIComponent(q),
-        { q },
-      );
-      const places = data.features
-        .map((f) => ({
-          point: [...f.geometry.coordinates].reverse(),
-          label: [
-            ...new Set(
-              ["name", "city", "state", "country"]
-                .map((k) => f.properties[k])
-                .filter(Boolean),
-            ),
-          ].join(", "),
-        }))
-        .filter((r) => r.label && valid(r.point));
-      list(places);
-      if (!places.length)
-        tell("No matches. Try a nearby landmark or coordinates.");
-    } catch {
-      tell("Search unavailable. Tap the map or enter latitude, longitude.");
-    } finally {
-      wait("");
-    }
+    suggest(q, country, true);
   }
   function locate() {
     if (!navigator.geolocation)
       return tell("Location unavailable. Tap the map instead.");
     wait("Locating…");
-    list([]);
+    clearSearch();
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         wait("");
@@ -252,7 +250,7 @@ export default function Lab() {
   async function roads() {
     wait("Loading roads…");
     tell("");
-    list([]);
+    clearSearch();
     try {
       const query =
         "[out:json][timeout:18];way(around:" +
@@ -292,7 +290,7 @@ export default function Lab() {
       "#center=" +
       center.map((x) => x.toFixed(5)).join(",") +
       "&width=" +
-      width;
+      width + "&country=" + country;
     try {
       await navigator.clipboard.writeText(url);
       tell("Area link copied. Road choices stay on this device.");
@@ -329,11 +327,21 @@ export default function Lab() {
         <div className="labGrid">
           <aside>
             <h2>Study area</h2>
+            <label className="countryLabel">Search country
+              <select aria-label="Search country" value={country} disabled={!!busy}
+                onChange={e => { const code = e.target.value; setCountry(code); suggest(place, code); }}>
+                <option value="">Worldwide</option>
+                {countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            </label>
             <form onSubmit={find}>
               <input
                 required
                 aria-label="Place or coordinates"
                 name="place"
+                value={place}
+                disabled={!!busy}
+                onChange={e => { setPlace(e.target.value); suggest(e.target.value, country); }}
                 placeholder="Place or lat, lon"
                 maxLength={120}
               />
@@ -341,12 +349,17 @@ export default function Lab() {
                 <Search />
               </button>
             </form>
-            {results.map((r, i) => (
-              <button className="match" key={i} onClick={() => go(r.point)}>
-                <MapPin />
-                {r.label}
-              </button>
-            ))}
+            <div className="searchResults" aria-live="polite" aria-busy={status === "searching"}>
+              {status === "searching" && <div className="searchSkeleton" role="status">Searching…<i/><i/></div>}
+              {status === "empty" && <p>No matches. Try Worldwide, another landmark, or coordinates.</p>}
+              {status === "error" && <p>Search unavailable. Retry or tap the map.</p>}
+              {status === "idle" && <p>Type at least 3 characters, or enter coordinates and press Search.</p>}
+              {results.map((r, i) => (
+                <button className="match" key={i} disabled={!!busy} onClick={() => { setPlace(r.label); go(r.point); }}>
+                  <MapPin />{r.label}
+                </button>
+              ))}
+            </div>
             <button className="locate" disabled={!!busy} onClick={locate}>
               <LocateFixed /> Use my location
             </button>
@@ -461,18 +474,19 @@ export default function Lab() {
             </div>
           </aside>
           <div className="mapBox">
-            <div
-              ref={host}
-              className="streetMap"
-              aria-label="Interactive street map"
-            />
+            <div className="mapStage">
+              <div ref={host} className="streetMap" aria-label="Interactive street map" />
+              {busy === "Loading roads…" && <div className="roadLoading" role="status">
+                <div className="searchSkeleton">Loading road network…<i/><i/></div>
+              </div>}
+            </div>
             <div className="legend">
               <span>Roads</span>
               <span>Original</span>
               <span>Detour</span>
               <span>Closed</span>
             </div>
-            {tiles && <p>Some map tiles could not load.</p>}
+            <p className="tileStatus" role="status">{tiles ? "Some map tiles could not load." : ""}</p>
           </div>
         </div>
         <div className="context">
@@ -483,7 +497,7 @@ export default function Lab() {
             only.
           </p>
           <p>
-            Map tiles come from OpenStreetMap. Searches go to Photon and road
+            Map tiles come from OpenStreetMap. Place suggestions go to Photon after typing pauses. The country filter applies to search only; map clicks and coordinates work worldwide. Road
             requests go to Overpass via SimuCity or directly. Requests may be
             cached. Location requires permission. Shared links include
             coordinates.{" "}

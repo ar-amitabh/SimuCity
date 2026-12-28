@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Route,
@@ -305,7 +305,7 @@ function Pressure({ left, right, t }) {
             </section>
           ))
         ) : (
-          <p>Queues match across both plans at this point.</p>
+          <p>Queues match across both plans at this point. Move the replay slider to compare another time.</p>
         )}
       </div>
     </div>
@@ -325,20 +325,14 @@ function App() {
     demand = mode === "demand";
   const first = signals ? "fixed" : policy,
     second = signals ? alternative : policy;
-  const left = selectRuns(
-    first,
-    !demand && peak === "yes",
-    !road && closed === "yes",
-    seed,
-  );
-  const right = selectRuns(
-    second,
-    demand || peak === "yes",
-    road || closed === "yes",
-    seed,
-  );
-  const a = summary(left),
-    b = summary(right);
+  const left = useMemo(() => selectRuns(
+    first, !demand && peak === "yes", !road && closed === "yes", seed,
+  ), [first, demand, peak, road, closed, seed]);
+  const right = useMemo(() => selectRuns(
+    second, demand || peak === "yes", road || closed === "yes", seed,
+  ), [second, demand, peak, road, closed, seed]);
+  const a = useMemo(() => summary(left), [left]),
+    b = useMemo(() => summary(right), [right]);
   const titles = road
     ? ["Road open", "Temporary closure"]
     : demand
@@ -393,9 +387,9 @@ function App() {
           <div className="right">
             {location.protocol.startsWith("http") && <a href={location.pathname} style={{color:"white"}}>Map lab</a>}
             {location.protocol.startsWith("http") && (
-              <button onClick={share}>
+              <button onClick={share} title={copy || "Share"} aria-label={copy || "Share"}>
                 <Link2 />
-                {copy || "Share"}
+                {copy === "Copied" ? "Copied" : copy ? "Copy URL" : "Share"}
               </button>
             )}
             <button onClick={() => download(left, right)}>
