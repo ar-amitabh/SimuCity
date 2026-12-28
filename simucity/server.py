@@ -71,6 +71,21 @@ app = FastAPI(title="SimuCity", lifespan=lifespan)
 app.add_middleware(CompressMiddleware, minimum_size=500, zstd=False)
 
 
+@app.middleware("http")
+async def privacy_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = (
+        "geolocation=(self), camera=(), microphone=()"
+    )
+    response.headers["Content-Security-Policy"] = (
+        "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    )
+    return response
+
+
 class Change(BaseModel):
     action: Literal[
         "pause",
