@@ -4,7 +4,7 @@
 
 **An open-source traffic experimentation platform. Contributions welcome!**
 
-[Contributing](CONTRIBUTING.md) · [Open issues](https://github.com/ohi07/SimuCity/issues) · [Roadmap](ROADMAP.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+[Contributing](CONTRIBUTING.md) · [Open issues](https://github.com/ohi07/SimuCity/issues) · [Roadmap](ROADMAP.md) · [Performance and UI audit](docs/PERFORMANCE_UI_AUDIT.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
 The original software uses the MIT license. Geographic data uses ODbL; see [data licensing](DATA_LICENSE.md).
 
@@ -12,10 +12,10 @@ The original software uses the MIT license. Geographic data uses ODbL; see [data
 
 ## Try a neighborhood
 
-1. Search by place or enter latitude, longitude. You can also tap the map or allow location access.
+1. Choose a search country (Bangladesh by default) or Worldwide, then search by place or enter latitude, longitude. You can also tap the map or allow location access.
 2. Pick a 500 m, 1 km or 2 km diameter and select **Load roads**.
 3. Tap highlighted roads to set A and B. Tap road segments to close or reopen them in both directions. Compare multiple closures at once. The orange line shows the shortest remaining path within the circle, if one exists. Download a scenario report with points, closure geometry, distances, and map attribution.
-4. Use **Copy area link** to share just the center and diameter. The link contains coordinates.
+4. Use **Copy area link** to share the center, diameter and search country. The link contains coordinates.
 
 The street lab uses Leaflet and OpenStreetMap. The browser requests visible tiles from OSM. The default Farmgate circle up to 1 km uses the bundled 27 December 2026 OSM snapshot in `web/src/farmgate.json` (ODbL). The production site uses a bounded Vercel function to request Photon searches and Overpass roads for other areas. Responses may be cached. Static builds and the fallback contact providers directly. These shared services can be slow or rate limited. For higher volume, switch to dedicated providers or self-host them. [Map data © OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
 
@@ -27,7 +27,10 @@ The browser computes distances on the loaded graph with basic access and directi
 
 ## Scenario explorer
 
-![Comparison of Road 11A open and temporarily closed under simulated rush-hour demand](docs/explorer.png)
+<picture>
+  <source type="image/webp" srcset="docs/explorer-480.webp 480w, docs/explorer-960.webp 960w, docs/explorer-1360.webp 1360w" sizes="(max-width: 600px) 100vw, 960px">
+  <img src="docs/explorer-960.webp" width="960" height="1201" loading="lazy" alt="Comparison of Road 11A open and temporarily closed under simulated rush-hour demand">
+</picture>
 
 The browser-only explorer replays 60 recorded SUMO trials. Each visitor has independent controls. It works offline, uses no location data and makes no simulator API requests. The local dashboard below runs new simulations.
 
@@ -48,7 +51,7 @@ npm --prefix web ci
 npm --prefix web run build:public
 ```
 
-Open `web/dist-public/index.html` directly for the offline SUMO explorer. Serve only `web/dist-public/` on a static HTTPS host for the full street lab. Run `node --test web/src/roads.test.mjs` to check routing. Production uses a direct upload of the built index and `web/api/area.js` as an ES module. To enable automatic deployments, connect this repository with root `web`, framework Other, build command `npm run build:public` and output `dist-public`. The local server has a shared writable control API and should remain on loopback. The regular build also makes this explorer available via **Compare** in the local dashboard.
+Open `web/dist-public/index.html` directly for the offline SUMO explorer. Serve only `web/dist-public/` on a static HTTPS host for the full street lab. Run `node --test web/src/*.test.mjs web/lib/*.test.mjs` to check routing, search, caching and control projection. Production uses a direct upload of the built index plus `web/api/area.js`, `web/lib/cache.mjs` and a module-type package.json. Optional Redis settings are described in the [audit](docs/PERFORMANCE_UI_AUDIT.md). To enable automatic deployments, connect this repository with root `web`, framework Other, build command `npm run build:public` and output `dist-public`. The local server has a shared writable control API and should remain on loopback. The regular build also makes this explorer available via **Compare** in the local dashboard.
 
 ### Reproduce the data
 
@@ -59,6 +62,11 @@ After the Python installation below, run `python -m simucity.scenarios --workers
 The first audience is a class or planning workshop exploring a proposed closure. Before recommending changes on real streets, validate turning counts, vehicle mix, intersection timing and journey times against observed data. Resolve prolonged vehicle overlaps, measure outcomes for unfinished trips over longer runs and validate on additional districts. Any future service accepting custom jobs needs isolated workers, resource limits and abuse controls.
 
 ## Run the local dashboard
+
+<picture>
+  <source type="image/webp" srcset="docs/dashboard-480.webp 480w, docs/dashboard-960.webp 960w, docs/dashboard-1360.webp 1360w" sizes="(max-width: 600px) 100vw, 960px">
+  <img src="docs/dashboard-960.webp" width="960" height="861" loading="lazy" alt="Local SimuCity SUMO dashboard with traffic controls and statistics">
+</picture>
 
 Use Python 3.12 and Node.js 22.12+ or 24. The tested environment was Linux x86-64. On Windows, use Ubuntu in WSL2 for the same setup. Run these commands in a Bash shell.
 
