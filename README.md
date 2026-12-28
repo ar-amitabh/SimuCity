@@ -61,6 +61,10 @@ After the Python installation below, run `python -m simucity.scenarios --workers
 
 ### Public launch criteria
 
+### Traffic validation lab
+
+Open [the validation lab](https://simucity.vercel.app/?validation) to compare aggregate observed and simulated CSV measurements by scenario, directional segment, time window and metric. It reports coverage, MAE, RMSE, bias and descriptive flow GEH. The included example is synthetic, and recorded SUMO trials can export directional queue snapshots. No files are uploaded. See [the validation protocol and contribution guide](docs/VALIDATION.md).
+
 The first audience is a class or planning workshop exploring a proposed closure. Before recommending changes on real streets, validate turning counts, vehicle mix, intersection timing and journey times against observed data. Resolve prolonged vehicle overlaps, measure outcomes for unfinished trips over longer runs and validate on additional districts. Any future service accepting custom jobs needs isolated workers, resource limits and abuse controls.
 
 ## Run the local dashboard

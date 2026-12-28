@@ -39,6 +39,7 @@ async def main():
             "/",
             "/compare.html",
             "/compare.html?demo",
+            "/compare.html?validation",
             *[
                 f"/compare.html?legal={x}"
                 for x in ("privacy", "terms", "cookies", "refunds")

@@ -40,6 +40,7 @@ function Privacy() {
       <li>Manual place search sends a place name and optional country to Photon to find coordinates. Optional live suggestions also send partial typed terms after a pause, only when enabled.</li>
       <li>Loading roads for an area sends its center and diameter to Overpass, except for the bundled Farmgate example. Optional live map tiles send tile coordinates and browser request information to OpenStreetMap.</li>
       <li>Device location is requested only when you press the location button and grant browser permission. The app rounds the resulting center to three decimal places. Loading roads, enabling tiles or sharing a link can disclose the approximate area. You can instead enter a public landmark or coordinates.</li>
+      <li>Validation CSV files are read locally in browser memory, not uploaded or stored by the app. Downloaded reports may contain supplied measurements.</li>
       <li>Scenario selection and results remain in page memory; copying a link or downloading a report intentionally exports coordinates/settings to your clipboard or device. A recipient can read these. The app does not upload your export.</li>
     </ul>
     <h2>External services and recipients</h2>

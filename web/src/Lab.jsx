@@ -327,7 +327,7 @@ export default function Lab() {
         <section className="labTitle">
           <div>
             <h1>What if a street closes?</h1>
-            <p>Choose a neighborhood and test a detour on its roads.</p>
+            <p>Choose a neighborhood and test a detour on its roads. <a href="?validation">Compare with observed traffic</a>.</p>
           </div>
           <button onClick={copy} aria-describedby="share-warning">
             <Link2 /> Copy area link
@@ -552,6 +552,7 @@ export default function Lab() {
             </a>
           </p>
         </div>
+        <p><a href="?validation">Traffic validation lab</a></p>
         <LegalFooter/>
       </main>
     </div>

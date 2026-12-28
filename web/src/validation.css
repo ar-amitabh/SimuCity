@@ -1,0 +1,25 @@
+.validationPage { max-width: 980px; padding: 26px 0; }
+.validationPage > p { margin: 12px 0; }
+.validationPage p, .validationPage li, .validationPage td { overflow-wrap: anywhere; }
+.validationPage h2 { margin-bottom: 10px; }
+.validationCard { margin: 18px 0; padding: clamp(12px,3vw,24px); border: 1px solid var(--edge); border-radius: 12px; background: white; display: grid; gap: 12px; min-width: 0; }
+.validationActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.validationInputs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.validationInputs > div { min-width: 0; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; }
+.validationPage label { display: block; font-weight: 650; margin-bottom: 6px; }
+.validationPage input[type=file] { font: inherit; max-width: 100%; width: 100%; }
+.validationPage button { width: fit-content; max-width: 100%; min-height: 39px; height: auto; padding: 8px 12px; text-align: left; white-space: normal; }
+.validationPage button:disabled { opacity: .65; cursor: default; }
+.validationPage details { padding: 10px 0; border-top: 1px solid var(--edge); }
+.validationPage summary { cursor: pointer; font-weight: 650; }
+.validationPage details p, .validationPage details button, .validationPage details select { margin-top: 10px; }
+.validationPage select { display: block; max-width: 100%; }
+.validationPage a { color: var(--green); }
+.validationPage .validationWarning { background: #fff3d7; color: #624000; padding: 12px; border-radius: 6px; }
+.validationPage [role=alert] { color: #9b2720; }
+.validationTable { overflow: auto; max-width: 100%; }
+.validationTable table { width: 100%; border-collapse: collapse; }
+.validationTable caption { text-align: left; font-weight: 650; padding: 8px 0; }
+.validationTable th,.validationTable td { padding: 8px; border-bottom: 1px solid var(--edge); text-align: left; }
+.validationPage :focus-visible { outline: 3px solid #006857; outline-offset: 3px; }
+@media(max-width: 640px) { .validationInputs { grid-template-columns: minmax(0,1fr); } }

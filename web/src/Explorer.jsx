@@ -19,6 +19,7 @@ import city from "./dhanmondi.svg";
 import data from "./trials.json";
 import "./explorer.css";
 import Lab from "./Lab.jsx";
+import Validation from "./Validation.jsx";
 import LegalPage, {LegalFooter, SkipLink} from "./Legal.jsx";
 import {policyRoute, policies} from "./legalConfig.mjs";
 
@@ -657,14 +658,17 @@ function App() {
           SimuCity · Scenario explorer{" "}
           <a href="https://github.com/ohi07/SimuCity">Source & methodology ↗</a>
         </footer>
+        <p><a href="?validation">Traffic validation lab</a></p>
         <LegalFooter/>
       </main>
     </>
   );
 }
 const legal = policyRoute(location.search);
+const validation = new URLSearchParams(location.search).has("validation");
+if (validation && !legal) document.title = "SimuCity · Traffic validation lab";
 if (legal) document.title = "SimuCity · " + policies[legal];
 createRoot(document.getElementById("root")).render(
-  legal ? <LegalPage name={legal}/> :
+  legal ? <LegalPage name={legal}/> : validation ? <Validation/> :
     location.protocol.startsWith("http") && !location.search.includes("demo") && !location.hash.includes("mode=") ? <Lab/> : <App/>
 );

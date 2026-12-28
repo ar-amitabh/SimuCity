@@ -8,6 +8,7 @@ SimuCity aims to give students and transport researchers a reproducible environm
 - Recorded Dhanmondi SUMO comparisons and a local interactive simulator
 - Fixed, adaptive, DQN, PPO and multi-agent controller experiments
 - Multi-segment closure comparison and downloadable reports
+- Browser-only matched observed/simulated CSV evaluation with a synthetic example and recorded SUMO queue export
 
 ## Next priorities
 
@@ -16,7 +17,7 @@ SimuCity aims to give students and transport researchers a reproducible environm
 | Map import | Convert an arbitrary bounded OSM road area to a validated SUMO network |
 | Experiment editor | Add turning demand, vehicle mix, closure schedules and signal settings |
 | Simulation hosting | Isolate jobs with explicit resource limits and per-user results |
-| Evaluation | Calibrate against public observed data and document uncertainty |
+| Evaluation | Acquire licensed independent field observations; calibrate on separate data, evaluate across sites and seeds, and document uncertainty |
 | Accessibility | Keyboard-accessible map workflows, mobile usability and Bengali translation |
 | Research | Evaluate controllers with more seeds and geographically distinct networks |
 

@@ -33,6 +33,7 @@ async def main():
             ("Dashboard", "/", ".stats"),
             ("Street lab", "/compare.html", ".countryLabel"),
             ("SUMO explorer", "/compare.html?demo", ".transport"),
+            ("Validation lab", "/compare.html?validation", ".validationInputs"),
         ):
             for width in WIDTHS:
                 await page.set_viewport_size({"width": width, "height": 900})
