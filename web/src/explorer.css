@@ -556,3 +556,5 @@ button, select, a { transition: background-color 140ms, border-color 140ms, colo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.stats strong svg { color: #516871; }
+select, .lab button:not(.load):not(:disabled), .transport button:not(:disabled) { border-color: #71888d; }

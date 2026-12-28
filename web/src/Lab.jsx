@@ -16,6 +16,7 @@ import "./lab.css";
 import { meters, network, shortest, scenarioReport } from "./roads.mjs";
 import { countries, validCountry, searchUrl } from "./countries.mjs";
 import { createSearch } from "./search.mjs";
+import {LegalFooter, SkipLink} from "./Legal.jsx";
 const countryOptions = countries();
 
 const valid = ([a, b]) =>
@@ -35,14 +36,15 @@ async function json(url, params, signal) {
   const timed = (ms) => signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
   if (location.hostname === "simucity.vercel.app") {
     try {
-      const response = await fetch("/api/area?" + new URLSearchParams(params), {
-        signal: timed(21000),
+      const response = await fetch("/api/area", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(params),
+        credentials: "omit", cache: "no-store", signal: timed(21000),
       });
       if (response.ok) return await response.json();
     } catch (error) { if (signal?.aborted) throw error; }
   }
 
-  const res = await fetch(url, { signal: timed(24000) });
+  const res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "strict-origin-when-cross-origin", signal: timed(24000) });
   if (!res.ok) throw Error();
   return res.json();
 }
@@ -64,6 +66,9 @@ export default function Lab() {
     return code !== null && validCountry(code) ? code : "BD";
   });
   const [place, setPlace] = useState("");
+  const [liveSuggestions, setLiveSuggestions] = useState(false);
+  const [liveTiles, setLiveTiles] = useState(false);
+  const [selectedSegment, setSelectedSegment] = useState("");
   const [{status, results}, publish] = useState({status: "idle", results: []});
   if (!search.current) search.current = createSearch(async (q, country, signal) => {
     const data = await json(searchUrl(q, country), {q, ...(country ? {country} : {})}, signal);
@@ -80,7 +85,7 @@ export default function Lab() {
   }
   function suggest(q, code, immediate = false) {
     const term = q.trim();
-    if (!term || parse(term) || (!immediate && term.length < 3)) return clearSearch();
+    if (!term || parse(term) || (!immediate && (!liveSuggestions || term.length < 3))) return clearSearch();
     search.current.start(term, code, immediate);
   }
   useEffect(() => () => search.current.cancel(), []);
@@ -94,6 +99,7 @@ export default function Lab() {
   function reset() {
     clearSearch();
     load(null);
+    setSelectedSegment("");
     pick([]);
     close([]);
     tell("");
@@ -111,14 +117,8 @@ export default function Lab() {
       maxZoom: 19,
       worldCopyJump: true,
     }).setView(initial, 16));
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-      maxZoom: 19,
-    })
-      .on("tileerror", () => failed(true))
-      .on("tileload", () => failed(false))
-      .addTo(m);
+    m.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
+    host.current.setAttribute("role", "region");
     L.control.scale({ imperial: false }).addTo(m);
     const observer = new ResizeObserver(() => m.invalidateSize());
     observer.observe(host.current);
@@ -127,6 +127,14 @@ export default function Lab() {
       m.remove();
     };
   }, []);
+  useEffect(() => {
+    failed(false);
+    if (!liveTiles) return;
+    const layer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
+    }).on("tileerror", () => failed(true)).on("tileload", () => failed(false)).addTo(map.current);
+    return () => layer.remove();
+  }, [liveTiles]);
   useEffect(() => {
     const m = map.current;
     const circle = L.circle(center, {
@@ -238,7 +246,7 @@ export default function Lab() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         wait("");
-        go([coords.latitude, coords.longitude]);
+        go([Number(coords.latitude.toFixed(3)), Number(coords.longitude.toFixed(3))]);
       },
       () => {
         wait("");
@@ -300,6 +308,7 @@ export default function Lab() {
   }
   return (
     <div className="lab">
+      <SkipLink/>
       <header>
         <div className="wrap row">
           <div className="brand">
@@ -314,16 +323,17 @@ export default function Lab() {
           </a>
         </div>
       </header>
-      <main className="wrap">
+      <main id="main-content" tabIndex={-1} className="wrap">
         <section className="labTitle">
           <div>
             <h1>What if a street closes?</h1>
             <p>Choose a neighborhood and test a detour on its roads.</p>
           </div>
-          <button onClick={copy}>
+          <button onClick={copy} aria-describedby="share-warning">
             <Link2 /> Copy area link
           </button>
         </section>
+        <p id="share-warning" className="privacyHint">Shared links and scenario downloads contain area coordinates. Share only public study locations.</p>
         <div className="labGrid">
           <aside>
             <h2>Study area</h2>
@@ -334,10 +344,12 @@ export default function Lab() {
                 {countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
               </select>
             </label>
+            <label htmlFor="place-search">Place or coordinates</label>
+            <p id="search-disclosure" className="privacyHint">Search sends your term and country to Photon, through SimuCity or directly if the proxy is unavailable. Use a public landmark, not a private address. Coordinates entered here stay local until a map or road request.</p>
             <form onSubmit={find}>
               <input
                 required
-                aria-label="Place or coordinates"
+                id="place-search" aria-describedby="search-disclosure"
                 name="place"
                 value={place}
                 disabled={!!busy}
@@ -345,25 +357,31 @@ export default function Lab() {
                 placeholder="Place or lat, lon"
                 maxLength={120}
               />
-              <button disabled={!!busy} aria-label="Search">
+              <button type="submit" disabled={!!busy} aria-label="Search for place or coordinates">
                 <Search />
               </button>
             </form>
+            <label className="optionalChoice">
+              <input type="checkbox" checked={liveSuggestions} disabled={!!busy} onChange={e => {
+                setLiveSuggestions(e.target.checked); clearSearch();
+              }}/> Enable live suggestions (sends partial search terms)
+            </label>
             <div className="searchResults" aria-live="polite" aria-busy={status === "searching"}>
               {status === "searching" && <div className="searchSkeleton" role="status">Searching…<i/><i/></div>}
               {status === "empty" && <p>No matches. Try Worldwide, another landmark, or coordinates.</p>}
               {status === "error" && <p>Search unavailable. Retry or tap the map.</p>}
-              {status === "idle" && <p>Type at least 3 characters, or enter coordinates and press Search.</p>}
+              {status === "idle" && <p>{liveSuggestions ? "Type at least 3 characters, or enter coordinates and press Search." : "Enter a place or coordinates, then press Search."}</p>}
               {results.map((r, i) => (
                 <button className="match" key={i} disabled={!!busy} onClick={() => { setPlace(r.label); go(r.point); }}>
                   <MapPin />{r.label}
                 </button>
               ))}
             </div>
-            <button className="locate" disabled={!!busy} onClick={locate}>
-              <LocateFixed /> Use my location
+            <button className="locate" disabled={!!busy} onClick={locate} aria-describedby="location-disclosure">
+              <LocateFixed /> Use approximate location
             </button>
-            <p>Tap the map to center the circle.</p>
+            <p id="location-disclosure" className="privacyHint">Browser permission required. Approximate center stays in this page until you request map data or share it.</p>
+            <p>Tap the map or enter coordinates to center the circle.</p>
             <div className="sizes">
               {[500, 1000, 2000].map((d) => (
                 <button
@@ -383,7 +401,7 @@ export default function Lab() {
               {center.map((x) => x.toFixed(5)).join(", ")} · Diameter
             </small>
             {!graph ? (
-              <button className="load" disabled={!!busy} onClick={roads}>
+              <button className="load" disabled={!!busy} onClick={roads} aria-describedby="road-disclosure">
                 {busy || "Load roads"} <ArrowRight />
               </button>
             ) : (
@@ -391,6 +409,7 @@ export default function Lab() {
                 <Undo2 /> Change area
               </button>
             )}
+            <p id="road-disclosure" className="privacyHint">Load roads sends the selected area and diameter to Overpass, except for the bundled Farmgate example.</p>
             <div role="status">
               {notice || busy}
               {link && (
@@ -414,6 +433,31 @@ export default function Lab() {
                       ? "No path in this area. Try different points."
                       : "Tap a road segment to close it. Tap again to reopen. Select multiple segments."}
               </p>
+              {graph && <details className="keyboardRoads">
+                <summary>Choose route and closures without the map</summary>
+                <label htmlFor="route-start">Start A</label>
+                <select id="route-start" value={pins[0] ?? ""} onChange={e => {
+                  pick(e.target.value ? [Number(e.target.value)] : []); close([]); tell("");
+                }}>
+                  <option value="">Choose a road point</option>
+                  {[...graph.points].map(([id,p]) => <option key={id} value={id}>{p.map(n=>n.toFixed(5)).join(", ")}</option>)}
+                </select>
+                <label htmlFor="route-end">Destination B</label>
+                <select id="route-end" disabled={!pins.length} value={pins[1] ?? ""} onChange={e => {
+                  pick(e.target.value ? [pins[0], Number(e.target.value)] : [pins[0]]); close([]); tell("");
+                }}>
+                  <option value="">Choose a different road point</option>
+                  {[...graph.points].filter(([id])=>id!==pins[0]).map(([id,p]) => <option key={id} value={id}>{p.map(n=>n.toFixed(5)).join(", ")}</option>)}
+                </select>
+                <label htmlFor="road-segment">Road segment</label>
+                <select id="road-segment" disabled={!ready} value={selectedSegment} onChange={e => setSelectedSegment(e.target.value)}>
+                  <option value="">Choose a road segment</option>
+                  {[...graph.segments.values()].map(seg => <option key={seg.key} value={seg.key}>{seg.name || "Road"} · {seg.p.map(n=>n.toFixed(5)).join(", ")}{blocks.includes(seg.key) ? " (closed)" : ""}</option>)}
+                </select>
+                <button disabled={!ready || !selectedSegment} onClick={() => close(current => current.includes(selectedSegment) ? current.filter(key=>key!==selectedSegment) : [...current,selectedSegment])}>
+                  {blocks.includes(selectedSegment) ? "Reopen selected segment" : "Close selected segment"}
+                </button>
+              </details>}
               {ready && (
                 <>
                   <div>
@@ -474,6 +518,10 @@ export default function Lab() {
             </div>
           </aside>
           <div className="mapBox">
+            <div className="mapPrivacy">
+              <label className="optionalChoice"><input type="checkbox" checked={liveTiles} onChange={e => setLiveTiles(e.target.checked)}/> Show live OpenStreetMap tiles</label>
+              <p className="privacyHint">Tiles reveal the displayed area and your browser request information to OpenStreetMap. The study graph works without tiles.</p>
+            </div>
             <div className="mapStage">
               <div ref={host} className="streetMap" aria-label="Interactive street map" />
               {busy === "Loading roads…" && <div className="roadLoading" role="status">
@@ -497,16 +545,14 @@ export default function Lab() {
             only.
           </p>
           <p>
-            Map tiles come from OpenStreetMap. Place suggestions go to Photon after typing pauses. The country filter applies to search only; map clicks and coordinates work worldwide. Road
-            requests go to Overpass via SimuCity or directly. Requests may be
-            cached. Location requires permission. Shared links include
-            coordinates.{" "}
+            Live map tiles and suggestions are optional. Manual place and road lookups are sent to named map providers. The country filter applies to search only. See the Privacy Policy for details.{" "}
             <a href="https://github.com/ohi07/SimuCity">Source & feedback</a> ·{" "}
             <a href="https://github.com/ohi07/SimuCity/blob/main/CONTRIBUTING.md">
               Contribute
             </a>
           </p>
         </div>
+        <LegalFooter/>
       </main>
     </div>
   );

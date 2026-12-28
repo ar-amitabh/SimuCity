@@ -79,7 +79,12 @@ async def main():
         await page.goto(BASE + "/compare.html")
         country = page.get_by_label("Search country")
         assert await country.input_value() == "BD"
-        field = page.get_by_label("Place or coordinates")
+        field = page.get_by_label("Place or coordinates", exact=True)
+        await field.fill("Dhaka")
+        await page.wait_for_timeout(475)
+        assert not hits, "typing without optional suggestions must not send requests"
+        await field.fill("")
+        await page.get_by_label("Enable live suggestions", exact=False).check()
         await field.press_sequentially("Dhaka", delay=40)
         await page.get_by_role("button", name="Dhaka, Bangladesh").wait_for()
         assert len(hits) == 1 and "countrycode=BD" in hits[0]
@@ -88,7 +93,9 @@ async def main():
         assert "countrycode=FR" in hits[-1]
         assert "48.85000, 2.35000" in await page.locator("aside").inner_text()
         await field.fill("23.758, 90.389")
-        await page.get_by_role("button", name="Search", exact=True).click()
+        await page.get_by_role(
+            "button", name="Search for place or coordinates", exact=True
+        ).click()
         await page.get_by_role("button", name="Load roads").click()
         await page.get_by_role("button", name="Change area").wait_for()
         assert "Farmgate" in await page.locator("aside").inner_text()

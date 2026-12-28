@@ -192,7 +192,7 @@ function roadLine(points, offset = 0) {
 function District({ s }) {
   return (
     <>
-      <image href={district} x="-20" y="-9" width="640" height="480" />
+      <image aria-hidden="true" href={district} x="-20" y="-9" width="640" height="480" />
       {[
         ...new Set(
           Object.keys(s.shapes).map((e) => e.split("_").sort().join("_")),

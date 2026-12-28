@@ -215,3 +215,13 @@
 }
 .mapStage { position: relative; }
 .roadLoading { position: absolute; inset: 12px 12px auto 54px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 10px; background: white; z-index: 2; pointer-events: none; }
+.lab .privacyHint { font-size: 13px; color: #405761; line-height: 1.5; }
+#share-warning { margin: 0 0 14px; }
+.lab .optionalChoice { align-items: flex-start; gap: 9px; line-height: 1.5; }
+.lab .optionalChoice input { flex: none; width: 19px; height: 19px; accent-color: #006857; margin: 2px 0 0; }
+.mapPrivacy { padding: 12px 16px; border-bottom: 1px solid var(--edge); }
+.mapPrivacy p { margin-top: 5px; }
+.keyboardRoads select { appearance: auto; width: 100%; padding: 0 8px; min-width: 0; margin: 4px 0 8px; }
+.keyboardRoads button { width: 100%; height: auto; min-height: 39px; padding: 6px; }
+.keyboardRoads summary { margin: 6px 0; }
+.lab input { border-color: #637f85; }

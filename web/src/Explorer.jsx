@@ -19,6 +19,8 @@ import city from "./dhanmondi.svg";
 import data from "./trials.json";
 import "./explorer.css";
 import Lab from "./Lab.jsx";
+import LegalPage, {LegalFooter, SkipLink} from "./Legal.jsx";
+import {policyRoute, policies} from "./legalConfig.mjs";
 
 const names = {
   fixed: "Fixed time",
@@ -113,7 +115,7 @@ function MapPanel({ title, rows, closed, t, index }) {
         role="img"
         aria-label={title + " queue map at " + time(t)}
       >
-        <image href={city} x="-20" y="-9" width="640" height="480" />
+        <image aria-hidden="true" href={city} x="-20" y="-9" width="640" height="480" />
         {paths.map((path, i) => (
           <polyline
             key={i}
@@ -372,6 +374,7 @@ function App() {
   }
   return (
     <>
+      <SkipLink/>
       <header>
         <div className="wrap row">
           <div className="brand">
@@ -399,7 +402,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main id="main-content" tabIndex={-1} className="wrap">
         <nav aria-label="Experiment">
           {Object.entries(modes).map(([id, [name, Icon]]) => (
             <button
@@ -622,7 +625,7 @@ function App() {
                       "Ambulance",
                       "Collisions",
                     ].map((x) => (
-                      <th key={x}>{x}</th>
+                      <th scope="col" key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
@@ -654,8 +657,14 @@ function App() {
           SimuCity · Scenario explorer{" "}
           <a href="https://github.com/ohi07/SimuCity">Source & methodology ↗</a>
         </footer>
+        <LegalFooter/>
       </main>
     </>
   );
 }
-createRoot(document.getElementById("root")).render(location.protocol.startsWith("http") && !location.search.includes("demo") && !location.hash.includes("mode=") ? <Lab/> : <App/>);
+const legal = policyRoute(location.search);
+if (legal) document.title = "SimuCity · " + policies[legal];
+createRoot(document.getElementById("root")).render(
+  legal ? <LegalPage name={legal}/> :
+    location.protocol.startsWith("http") && !location.search.includes("demo") && !location.hash.includes("mode=") ? <Lab/> : <App/>
+);

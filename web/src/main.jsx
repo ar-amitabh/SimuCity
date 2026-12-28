@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import MapView, { entries, palette } from "./Map";
 import "./style.css";
+import {LegalFooter, SkipLink} from "./Legal.jsx";
+const policyBase = import.meta.env.DEV ? "explore.html" : "compare.html";
 import { projectControls, pollInterval } from "./controls.mjs";
 
 const policies = {
@@ -57,7 +59,7 @@ function Chart({ history }) {
       <svg
         viewBox="0 0 480 84"
         preserveAspectRatio="none"
-        aria-label="Stopped vehicles and entrance backlog"
+        role="img" aria-label="Stopped vehicles and entrance backlog"
       >
         {[6, 42, 78].map((y) => (
           <path
@@ -111,10 +113,11 @@ function download(s) {
 }
 function DashboardSkeleton({error}) {
   return <>
+    <SkipLink/>
     <header><div className="row brand"><span className="mark"><Route size={23}/></span>SimuCity</div>
       <a className="compare" href={import.meta.env.DEV ? "explore.html" : "compare.html"}>Compare ↗</a>
       <span className="time">00:00:00</span></header>
-    <main aria-busy="true">
+    <main id="main-content" tabIndex={-1} aria-busy="true">
       <div className="heading row spread"><div><h1>Traffic simulator</h1>
         <small role="status">{error || "Starting SUMO…"}</small></div><div className="skeleton skeletonPlayer"/></div>
       <div className="stats">{["On the road","Mean speed","Mean delay","Completed trips"].map(label=><article key={label}><small>{label}</small><div className="skeleton skeletonValue"/></article>)}</div>
@@ -122,6 +125,7 @@ function DashboardSkeleton({error}) {
       <div className="layout"><section className="map"><div className="bar"><h2>Road network</h2></div><div className="skeleton skeletonMap"/></section>
         <aside><section className="panel"><h2>Simulation controls</h2>{Array.from({length:5},(_,i)=><div key={i} className="skeleton skeletonField"/>)}</section>
         <section className="panel"><h2>Queue history</h2><div className="skeleton skeletonField"/></section></aside></div>
+      <LegalFooter base={policyBase}/>
     </main>
   </>;
 }
@@ -200,6 +204,7 @@ function App() {
   for (const [, type] of s.vehicles) counts[type] = (counts[type] || 0) + 1;
   return (
     <>
+      <SkipLink/>
       <header>
         <div className="row brand">
           <span className="mark">
@@ -221,7 +226,7 @@ function App() {
           <div className="time">{clock(m.seconds)}</div>
         </div>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <div className="heading row spread">
           <div>
             <h1>Traffic simulator</h1>
@@ -467,6 +472,7 @@ function App() {
               </p>
             ))}
           </details>
+        <LegalFooter base={policyBase}/>
       </main>
     </>
   );
