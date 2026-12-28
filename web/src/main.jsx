@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import MapView, { entries, palette } from "./Map";
 import "./style.css";
+import { projectControls, pollInterval } from "./controls.mjs";
 
 const policies = {
   fixed: "Fixed time",
@@ -108,12 +109,30 @@ function download(s) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function DashboardSkeleton({error}) {
+  return <>
+    <header><div className="row brand"><span className="mark"><Route size={23}/></span>SimuCity</div>
+      <a className="compare" href={import.meta.env.DEV ? "explore.html" : "compare.html"}>Compare ↗</a>
+      <span className="time">00:00:00</span></header>
+    <main aria-busy="true">
+      <div className="heading row spread"><div><h1>Traffic simulator</h1>
+        <small role="status">{error || "Starting SUMO…"}</small></div><div className="skeleton skeletonPlayer"/></div>
+      <div className="stats">{["On the road","Mean speed","Mean delay","Completed trips"].map(label=><article key={label}><small>{label}</small><div className="skeleton skeletonValue"/></article>)}</div>
+      <div className="connectionMessage"/>
+      <div className="layout"><section className="map"><div className="bar"><h2>Road network</h2></div><div className="skeleton skeletonMap"/></section>
+        <aside><section className="panel"><h2>Simulation controls</h2>{Array.from({length:5},(_,i)=><div key={i} className="skeleton skeletonField"/>)}</section>
+        <section className="panel"><h2>Queue history</h2><div className="skeleton skeletonField"/></section></aside></div>
+    </main>
+  </>;
+}
 function App() {
-  const [s, set] = useState(null),
+  const [confirmed, set] = useState(null),
+    [optimistic, setOptimistic] = useState([]),
     [heat, toggle] = useState(false),
     [entry, select] = useState("W1");
   const [error, fail] = useState(""),
     [notice, tell] = useState("");
+  const s = useMemo(() => projectControls(confirmed, optimistic), [confirmed, optimistic]);
   const queue = useRef(Promise.resolve()),
     timer = useRef(),
     pending = useRef(0);
@@ -150,26 +169,31 @@ function App() {
         timer.current = setTimeout(() => tell(""), 3500);
       }
     } catch {
-      fail("Connection lost. Retrying…");
+      fail(change ? "Action could not be confirmed. State will refresh." : "Connection lost. Retrying…");
     }
   }
   function send(action, params = {}) {
+    const change = action ? { action, ...params } : null;
+    if (change) setOptimistic(prev => [...prev, change]);
     pending.current++;
     queue.current = queue.current
-      .then(() => update(action ? { action, ...params } : null))
-      .finally(() => pending.current--);
+      .then(() => update(change))
+      .finally(() => {
+        pending.current--;
+        if (change) setOptimistic(prev => prev.filter(item => item !== change));
+      });
   }
   useEffect(() => {
-    send();
+    if (!pending.current) send();
     const poll = setInterval(() => {
       if (!pending.current) send();
-    }, 120);
+    }, pollInterval(confirmed));
     return () => {
       clearInterval(poll);
-      clearTimeout(timer.current);
     };
-  }, []);
-  if (!s) return <main>{error || "Starting SUMO…"}</main>;
+  }, [confirmed?.paused, confirmed?.speed]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  if (!s) return <DashboardSkeleton error={error}/>;
   const m = s.metrics,
     closed = s.closed.includes(entry);
   const counts = {};
@@ -260,7 +284,7 @@ function App() {
             </article>
           ))}
         </div>
-        {error && <div role="alert">{error}</div>}
+        <div className="connectionMessage" role="status">{error}</div>
         <div className="layout">
           <section className="map">
             <div className="row spread bar">
@@ -433,9 +457,9 @@ function App() {
             Export snapshot
           </button>
         </section>
-        {s.events.length > 0 && (
-          <details className="events">
+        <details className="events">
             <summary>Recent collision episodes ({s.events.length})</summary>
+            {!s.events.length && <p>No collision episodes recorded. Advance the simulation to collect more observations.</p>}
             {s.events.map((e, i) => (
               <p key={i}>
                 {e.time} s · {e.kind} · Lane {e.lane} · Vehicles{" "}
@@ -443,7 +467,6 @@ function App() {
               </p>
             ))}
           </details>
-        )}
       </main>
     </>
   );

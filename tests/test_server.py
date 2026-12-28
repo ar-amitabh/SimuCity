@@ -37,3 +37,24 @@ def test_controls(tmp_path, monkeypatch):
             100,
             60,
         ]
+
+
+def test_snapshot_cache_and_compression():
+    with TestClient(app) as client:
+        paused = client.post("/api/control", json={"action": "pause"}).json()
+        for encoding in ("br", "gzip", "identity"):
+            response = client.get("/api/state", headers={"Accept-Encoding": encoding})
+            assert response.json() == paused
+            assert response.headers["cache-control"] == "no-store"
+            assert response.headers.get("content-encoding", "identity") == encoding
+            assert "accept-encoding" in response.headers.get("vary", "").lower()
+        assert client.post(
+            "/api/control", json={"action": "close", "entry": "E2"}
+        ).json()["closed"] == ["E2"]
+        assert client.get("/api/state").json()["closed"] == ["E2"]
+        assert (
+            client.post("/api/control", json={"action": "step"}).json()["metrics"][
+                "seconds"
+            ]
+            == paused["metrics"]["seconds"] + 1
+        )

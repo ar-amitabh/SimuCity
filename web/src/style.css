@@ -442,3 +442,15 @@ hr {
     display: none;
   }
 }
+
+.connectionMessage { min-height: 2.3em; color: #feb9ae; overflow-wrap: anywhere; }
+.skeleton { background: #253644; border-radius: 8px; }
+.skeletonPlayer { height: 38px; width: min(280px, 100%); }
+.skeletonValue { width: 70%; height: 29px; margin: 9px 0 0; }
+.skeletonMap { aspect-ratio: 4 / 3; width: 100%; border-radius: 0; }
+.skeletonField { height: 40px; margin-top: 16px; }
+button, select, a { transition: background-color 140ms, border-color 140ms, color 140ms; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

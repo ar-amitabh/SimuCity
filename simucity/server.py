@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Literal
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette_compress import CompressMiddleware
 
 from .control import CONTROLLERS, LEARNED, checkpoint, load_policy
 from .engine import City
@@ -22,11 +23,16 @@ class Session:
         self.policy = None
         self.speed = 1
         self.paused = False
+        self._snapshot = None
         self.city = City(scenario="dhanmondi")
         for _ in range(65):
             self.step()
 
+    def invalidate(self):
+        self._snapshot = None
+
     def step(self):
+        self.invalidate()
         self.city.tick(self.controller, self.policy)
 
     async def run(self):
@@ -36,8 +42,10 @@ class Session:
                 self.step()
 
     def state(self):
+        if self._snapshot is None:
+            self._snapshot = self.city.snapshot()
         return dict(
-            **self.city.snapshot(),
+            **self._snapshot,
             controller=self.controller,
             speed=self.speed,
             paused=self.paused,
@@ -60,6 +68,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="SimuCity", lifespan=lifespan)
+app.add_middleware(CompressMiddleware, minimum_size=500, zstd=False)
 
 
 class Change(BaseModel):
@@ -85,12 +94,13 @@ class Change(BaseModel):
 
 
 @app.get("/api/state")
-async def state():
+async def state(response: Response):
+    response.headers["Cache-Control"] = "no-store"
     return app.state.session.state()
 
 
 @app.post("/api/control")
-async def control(change: Change):
+async def control(change: Change, response: Response):
     session = app.state.session
     city = session.city
     entry = change.entry
@@ -100,6 +110,8 @@ async def control(change: Change):
         raise HTTPException(422, "Unknown road")
     if change.controller not in CONTROLLERS:
         raise HTTPException(422, "Unknown entry or controller")
+    session.invalidate()
+    response.headers["Cache-Control"] = "no-store"
     match change.action:
         case "pause" | "resume":
             session.paused = change.action == "pause"

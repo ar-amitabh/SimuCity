@@ -12,7 +12,7 @@ dependencies = [
   # libsumo links against the exact native libraries bundled in sumo-data.
   "sumo-data==1.29.0",
   "eclipse-sumo==1.29.0", "libsumo==1.29.0", "traci==1.29.0",
-  "numpy>=1.26,<3", "fastapi>=0.115,<1", "uvicorn>=0.30,<1"
+  "numpy>=1.26,<3", "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "starlette-compress==3.0.0"
 ]
 
 [project.optional-dependencies]
